@@ -1,0 +1,17 @@
+[package]
+name = "tokio-test-lite"
+version = "0.1.0"
+edition = "2024"
+authors = ["Amos Wenger <amos@bearcove.eu>"]
+license = "Apache-2.0 OR MIT"
+description = "Lightweight #[test] attribute for async tokio tests without syn"
+repository = "https://github.com/bearcove/tokio-test-lite"
+keywords = ["tokio", "test", "async", "proc-macro"]
+categories = ["development-tools::testing", "asynchronous"]
+
+[lib]
+proc-macro = true
+
+[dependencies]
+quote = "1"
+proc-macro2 = "1"
