@@ -83,9 +83,9 @@ pub fn test(_attr: TokenStream, item: TokenStream) -> TokenStream {
         }
     };
 
-    // Generate the wrapper
+    // Generate the wrapper - use fully qualified path to avoid recursion
     let output = quote! {
-        #[test]
+        #[::core::prelude::rust_2021::test]
         fn #fn_name() {
             let rt = tokio::runtime::Builder::new_current_thread()
                 .enable_all()
