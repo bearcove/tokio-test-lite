@@ -30,3 +30,28 @@ async fn test_spawned_task() {
     let handle = tokio::spawn(async { 99 });
     assert_eq!(handle.await.unwrap(), 99);
 }
+
+#[test]
+async fn test_result_ok() -> Result<(), Box<dyn std::error::Error>> {
+    assert_eq!(2 + 2, 4);
+    Ok(())
+}
+
+#[test]
+async fn test_result_with_await() -> Result<(), String> {
+    let result = async { 42 }.await;
+    if result == 42 {
+        Ok(())
+    } else {
+        Err("Expected 42".to_string())
+    }
+}
+
+#[test]
+async fn test_result_with_tokio_ops() -> Result<(), Box<dyn std::error::Error>> {
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    tx.send(123).map_err(|_| "Failed to send")?;
+    let value = rx.await?;
+    assert_eq!(value, 123);
+    Ok(())
+}

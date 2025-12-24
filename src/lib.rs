@@ -83,17 +83,60 @@ pub fn test(_attr: TokenStream, item: TokenStream) -> TokenStream {
         }
     };
 
+    // Find return type if present (look for '->' between params and body)
+    let arrow_pos = tokens
+        .iter()
+        .position(|tt| matches!(tt, proc_macro::TokenTree::Punct(p) if p.as_char() == '-'));
+
+    let return_type: proc_macro2::TokenStream = if let Some(arrow_idx) = arrow_pos {
+        // Check if next char is '>'
+        if let Some(proc_macro::TokenTree::Punct(p)) = tokens.get(arrow_idx + 1) {
+            if p.as_char() == '>' {
+                // Collect tokens from '->' to body (inclusive of '->')
+                if let Some(body_idx) = body_idx {
+                    let ret_tokens: Vec<_> = tokens[arrow_idx..body_idx].to_vec();
+                    ret_tokens.into_iter().collect::<proc_macro::TokenStream>().into()
+                } else {
+                    proc_macro2::TokenStream::new()
+                }
+            } else {
+                proc_macro2::TokenStream::new()
+            }
+        } else {
+            proc_macro2::TokenStream::new()
+        }
+    } else {
+        proc_macro2::TokenStream::new()
+    };
+
     // Generate the wrapper - use fully qualified path to avoid recursion
     let output = quote! {
         #[::core::prelude::rust_2021::test]
         fn #fn_name() {
+            // Helper trait to handle both () and Result<T, E> return types
+            trait TestResult {
+                fn into_test_result(self);
+            }
+
+            impl TestResult for () {
+                fn into_test_result(self) {}
+            }
+
+            impl<T, E: ::core::fmt::Debug> TestResult for ::core::result::Result<T, E> {
+                fn into_test_result(self) {
+                    self.unwrap();
+                }
+            }
+
+            async fn inner() #return_type {
+                #body
+            }
+
             let rt = tokio::runtime::Builder::new_current_thread()
                 .enable_all()
                 .build()
                 .unwrap();
-            rt.block_on(async {
-                #body
-            });
+            rt.block_on(inner()).into_test_result();
         }
     };
 
